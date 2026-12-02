@@ -1,0 +1,5 @@
+.netlify
+bookings.json
+bookings.csv
+*.tmp
+__pycache__/
