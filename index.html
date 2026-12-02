@@ -604,6 +604,144 @@
       </div>
     </section>
 
+    <!-- Check Availability & Unbeatable Deals Section -->
+    <section class="section section--light" id="check-availability">
+      <div class="container">
+        <div class="availability-card">
+          <div class="availability-card__header">
+            <span class="section-eyebrow">Instant Room Enquiry</span>
+            <h2>Check Availability</h2>
+            <div class="section-divider" aria-hidden="true"></div>
+            <p class="section-lead">
+              Unbeatable deals for Room Reservation, Wedding Group and Corporate Conference.
+            </p>
+          </div>
+
+          <form
+            id="availabilityForm"
+            name="availability-enquiry"
+            method="POST"
+            data-netlify="true"
+            netlify-honeypot="bot-field"
+            class="availability-form"
+          >
+            <input type="hidden" name="form-name" value="availability-enquiry" />
+            <input type="hidden" name="subject" value="New Book Yatra Availability Check (%{submissionId})" />
+            <p hidden>
+              <label>Do not fill this out: <input name="bot-field" /></label>
+            </p>
+
+            <div class="availability-grid">
+              <label>
+                Full Name
+                <input type="text" name="name" placeholder="Your name" required />
+              </label>
+              <label>
+                Email
+                <input type="email" name="email" placeholder="you@example.com" />
+              </label>
+              <label>
+                Phone / WhatsApp
+                <input type="tel" name="phone" placeholder="+91 98XXXXXXXX" required />
+              </label>
+
+              <label>
+                Destination / Hotel
+                <select name="destination" id="availDestination">
+                  <option value="Jim Corbett Hotels">Jim Corbett Hotels</option>
+                  <option value="Nainital Hotels">Nainital Hotels</option>
+                  <option value="Mussoorie Hotels">Mussoorie Hotels</option>
+                  <option value="Shimla Hotels">Shimla Hotels</option>
+                  <option value="Kufri Hotels">Kufri Hotels</option>
+                  <option value="Goa Hotels">Goa Hotels</option>
+                  <option value="Delhi Hotels">Delhi Hotels</option>
+                </select>
+              </label>
+              <label>
+                Deal Type
+                <select name="dealType">
+                  <option value="Room Reservation">Room Reservation</option>
+                  <option value="Wedding Group">Wedding Group</option>
+                  <option value="Corporate Conference">Corporate Conference</option>
+                </select>
+              </label>
+              <label>
+                No. of Rooms
+                <select name="rooms">
+                  <option value="1">1 Room</option>
+                  <option value="2">2 Rooms</option>
+                  <option value="3">3 Rooms</option>
+                  <option value="4">4 Rooms</option>
+                  <option value="5">5 Rooms</option>
+                  <option value="6">6 Rooms</option>
+                  <option value="7">7 Rooms</option>
+                  <option value="8">8 Rooms</option>
+                  <option value="9">9 Rooms</option>
+                  <option value="10">10 Rooms</option>
+                  <option value="10+">10+ Rooms (Group)</option>
+                </select>
+              </label>
+
+              <label>
+                Adults
+                <select name="adults">
+                  <option value="1">1 Adult</option>
+                  <option value="2" selected>2 Adults</option>
+                  <option value="3">3 Adults</option>
+                  <option value="4">4 Adults</option>
+                  <option value="5">5 Adults</option>
+                  <option value="6">6 Adults</option>
+                  <option value="7">7 Adults</option>
+                  <option value="8">8 Adults</option>
+                  <option value="9">9 Adults</option>
+                  <option value="10">10 Adults</option>
+                  <option value="10+">10+ Adults</option>
+                </select>
+              </label>
+              <label>
+                Children
+                <select name="children">
+                  <option value="0" selected>0 Children</option>
+                  <option value="1">1 Child</option>
+                  <option value="2">2 Children</option>
+                  <option value="3">3 Children</option>
+                  <option value="4">4 Children</option>
+                  <option value="5">5 Children</option>
+                  <option value="6+">6+ Children</option>
+                </select>
+              </label>
+              <label>
+                Check In
+                <input type="date" name="checkin" id="availCheckin" />
+              </label>
+              <label>
+                Check Out
+                <input type="date" name="checkout" id="availCheckout" />
+              </label>
+            </div>
+
+            <div class="availability-submit-row">
+              <button type="submit" class="btn btn--primary" id="availSubmitBtn">
+                Check Availability
+              </button>
+            </div>
+
+            <div class="form-feedback" id="availFeedback" hidden></div>
+            <a
+              id="availWhatsappLink"
+              href="https://wa.me/918263968261"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn--whatsapp btn--full"
+              hidden
+            >
+              <i class="fab fa-whatsapp" aria-hidden="true"></i> Send This Booking on WhatsApp
+            </a>
+          </form>
+        </div>
+      </div>
+    </section>
+
     <!-- MICE Section -->
     <section class="mice-section" id="mice">
       <div class="container mice-grid">

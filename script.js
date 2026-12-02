@@ -161,81 +161,45 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Enquiry modal
-  const enquiryModal = document.getElementById("enquiryModal");
-  const openEnquiryBtns = document.querySelectorAll("[data-open-enquiry]");
-  const closeEnquiryBtns = document.querySelectorAll("[data-close-enquiry]");
-  const enquiryForm = document.getElementById("enquiryForm");
-  const enquiryFeedback = document.getElementById("enquiryFeedback");
-  const enquiryWhatsappLink = document.getElementById("enquiryWhatsappLink");
-  const enquirySubmitBtn = document.getElementById("enquirySubmitBtn");
-  const bookingDestination = document.getElementById("bookingDestination");
-  const bookingCheckin = document.getElementById("bookingCheckin");
-  const bookingCheckout = document.getElementById("bookingCheckout");
-
+  // Shared date-range validation & booking form handler
   const todayIso = new Date().toISOString().split("T")[0];
-  if (bookingCheckin) bookingCheckin.min = todayIso;
-  if (bookingCheckout) bookingCheckout.min = todayIso;
-  if (bookingCheckin && bookingCheckout) {
-    bookingCheckin.addEventListener("change", () => {
-      bookingCheckout.min = bookingCheckin.value || todayIso;
-      if (bookingCheckout.value && bookingCheckout.value < bookingCheckin.value) {
-        bookingCheckout.value = bookingCheckin.value;
-      }
-    });
-  }
 
-  const openModal = (presetDestination = "") => {
-    if (!enquiryModal) return;
-    if (bookingDestination && presetDestination) {
-      const hasMatch = Array.from(bookingDestination.options).some(
-        (opt) => opt.value === presetDestination
-      );
-      if (hasMatch) bookingDestination.value = presetDestination;
+  const wireDateRange = (checkinEl, checkoutEl) => {
+    if (checkinEl) checkinEl.min = todayIso;
+    if (checkoutEl) checkoutEl.min = todayIso;
+    if (checkinEl && checkoutEl) {
+      checkinEl.addEventListener("change", () => {
+        checkoutEl.min = checkinEl.value || todayIso;
+        if (checkoutEl.value && checkoutEl.value < checkinEl.value) {
+          checkoutEl.value = checkinEl.value;
+        }
+      });
     }
-    if (enquiryFeedback) {
-      enquiryFeedback.setAttribute("hidden", "");
-      enquiryFeedback.classList.remove("form-feedback--error");
-    }
-    if (enquiryWhatsappLink) enquiryWhatsappLink.setAttribute("hidden", "");
-    enquiryModal.removeAttribute("hidden");
-    document.body.style.overflow = "hidden";
   };
 
-  const closeModal = () => {
-    if (!enquiryModal) return;
-    enquiryModal.setAttribute("hidden", "");
-    document.body.style.overflow = "";
-  };
+  const wireBookingForm = ({ form, feedbackEl, whatsappLinkEl, submitBtnEl, label }) => {
+    if (!form || !feedbackEl) return;
 
-  openEnquiryBtns.forEach((btn) =>
-    btn.addEventListener("click", () => {
-      if (mobileDrawer && !mobileDrawer.hasAttribute("hidden")) {
-        mobileDrawer.setAttribute("hidden", "");
-        mobileToggle.setAttribute("aria-expanded", "false");
-      }
-      openModal(btn.dataset.destination || "");
-    })
-  );
-
-  closeEnquiryBtns.forEach((btn) => btn.addEventListener("click", closeModal));
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeModal();
-  });
-
-  if (enquiryForm && enquiryFeedback) {
-    enquiryForm.addEventListener("submit", async (event) => {
+    form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const data = new FormData(enquiryForm);
+      const data = new FormData(form);
       const name = String(data.get("name") || "").trim();
       const phone = String(data.get("phone") || "").trim();
       const email = String(data.get("email") || "").trim();
       const destination = String(data.get("destination") || "").trim();
+      const dealType = String(data.get("dealType") || "").trim();
       const checkin = String(data.get("checkin") || "").trim();
       const checkout = String(data.get("checkout") || "").trim();
       const rooms = String(data.get("rooms") || "1").trim();
-      const guests = String(data.get("guests") || "2").trim();
-      const notes = String(data.get("notes") || "").trim();
+      const adults = String(data.get("adults") || "").trim();
+      const children = String(data.get("children") || "").trim();
+      const guests = adults
+        ? `${adults} Adult(s)${children && children !== "0" ? `, ${children} Child(ren)` : ""}`
+        : String(data.get("guests") || "2").trim();
+      const rawNotes = String(data.get("notes") || "").trim();
+      const notes = [dealType ? `Deal Type: ${dealType}` : null, rawNotes || null]
+        .filter(Boolean)
+        .join(" | ");
 
       const payload = {
         name,
@@ -249,10 +213,10 @@ document.addEventListener("DOMContentLoaded", () => {
         notes,
       };
 
-      const originalBtnText = enquirySubmitBtn ? enquirySubmitBtn.textContent : "";
-      if (enquirySubmitBtn) {
-        enquirySubmitBtn.disabled = true;
-        enquirySubmitBtn.textContent = "Submitting...";
+      const originalBtnText = submitBtnEl ? submitBtnEl.textContent : "";
+      if (submitBtnEl) {
+        submitBtnEl.disabled = true;
+        submitBtnEl.textContent = "Submitting...";
       }
 
       const isGithubPages = window.location.hostname.endsWith(".github.io");
@@ -307,41 +271,115 @@ document.addEventListener("DOMContentLoaded", () => {
         submittedOk = true;
       }
 
-      if (enquirySubmitBtn) {
-        enquirySubmitBtn.disabled = false;
-        enquirySubmitBtn.textContent = originalBtnText;
+      if (submitBtnEl) {
+        submitBtnEl.disabled = false;
+        submitBtnEl.textContent = originalBtnText;
       }
 
       const summaryLines = [
-        `New Hotel Booking Request`,
+        label,
         savedRef ? `Ref: ${savedRef}` : null,
         `Name: ${name}`,
         `Phone: ${phone}`,
         email ? `Email: ${email}` : null,
         `Hotel/Package: ${destination}`,
+        dealType ? `Deal Type: ${dealType}` : null,
         checkin ? `Check-in: ${checkin}` : null,
         checkout ? `Check-out: ${checkout}` : null,
-        `Rooms: ${rooms} | Travelers: ${guests}`,
-        notes ? `Notes: ${notes}` : null,
+        `Rooms: ${rooms} | Guests: ${guests}`,
+        rawNotes ? `Notes: ${rawNotes}` : null,
       ]
         .filter(Boolean)
         .join("\n");
 
-      if (enquiryWhatsappLink) {
-        enquiryWhatsappLink.href = `https://wa.me/918263968261?text=${encodeURIComponent(summaryLines)}`;
-        enquiryWhatsappLink.removeAttribute("hidden");
+      if (whatsappLinkEl) {
+        whatsappLinkEl.href = `https://wa.me/918263968261?text=${encodeURIComponent(summaryLines)}`;
+        whatsappLinkEl.removeAttribute("hidden");
       }
 
-      enquiryFeedback.classList.remove("form-feedback--error");
-      enquiryFeedback.textContent =
+      feedbackEl.classList.remove("form-feedback--error");
+      feedbackEl.textContent =
         deliveryChannel === "local"
           ? `Booking saved (Ref: ${savedRef})! Tap "Send This Booking on WhatsApp" below to share it directly on WhatsApp.`
-          : `Booking ready (Ref: ${savedRef || "BOOKYATRA"})! Tap "Send This Booking on WhatsApp" below to send your booking details.`;
-      enquiryFeedback.removeAttribute("hidden");
-      enquiryFeedback.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          : `Request ready (Ref: ${savedRef || "BOOKYATRA"})! Tap "Send This Booking on WhatsApp" below to send your details.`;
+      feedbackEl.removeAttribute("hidden");
+      feedbackEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
       if (submittedOk) {
-        enquiryForm.reset();
+        form.reset();
       }
     });
-  }
+  };
+
+  // Enquiry modal
+  const enquiryModal = document.getElementById("enquiryModal");
+  const openEnquiryBtns = document.querySelectorAll("[data-open-enquiry]");
+  const closeEnquiryBtns = document.querySelectorAll("[data-close-enquiry]");
+  const enquiryForm = document.getElementById("enquiryForm");
+  const enquiryFeedback = document.getElementById("enquiryFeedback");
+  const enquiryWhatsappLink = document.getElementById("enquiryWhatsappLink");
+  const enquirySubmitBtn = document.getElementById("enquirySubmitBtn");
+  const bookingDestination = document.getElementById("bookingDestination");
+
+  wireDateRange(
+    document.getElementById("bookingCheckin"),
+    document.getElementById("bookingCheckout")
+  );
+  wireDateRange(
+    document.getElementById("availCheckin"),
+    document.getElementById("availCheckout")
+  );
+
+  const openModal = (presetDestination = "") => {
+    if (!enquiryModal) return;
+    if (bookingDestination && presetDestination) {
+      const hasMatch = Array.from(bookingDestination.options).some(
+        (opt) => opt.value === presetDestination
+      );
+      if (hasMatch) bookingDestination.value = presetDestination;
+    }
+    if (enquiryFeedback) {
+      enquiryFeedback.setAttribute("hidden", "");
+      enquiryFeedback.classList.remove("form-feedback--error");
+    }
+    if (enquiryWhatsappLink) enquiryWhatsappLink.setAttribute("hidden", "");
+    enquiryModal.removeAttribute("hidden");
+    document.body.style.overflow = "hidden";
+  };
+
+  const closeModal = () => {
+    if (!enquiryModal) return;
+    enquiryModal.setAttribute("hidden", "");
+    document.body.style.overflow = "";
+  };
+
+  openEnquiryBtns.forEach((btn) =>
+    btn.addEventListener("click", () => {
+      if (mobileDrawer && !mobileDrawer.hasAttribute("hidden")) {
+        mobileDrawer.setAttribute("hidden", "");
+        mobileToggle.setAttribute("aria-expanded", "false");
+      }
+      openModal(btn.dataset.destination || "");
+    })
+  );
+
+  closeEnquiryBtns.forEach((btn) => btn.addEventListener("click", closeModal));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeModal();
+  });
+
+  wireBookingForm({
+    form: enquiryForm,
+    feedbackEl: enquiryFeedback,
+    whatsappLinkEl: enquiryWhatsappLink,
+    submitBtnEl: enquirySubmitBtn,
+    label: "New Hotel Booking Request",
+  });
+
+  wireBookingForm({
+    form: document.getElementById("availabilityForm"),
+    feedbackEl: document.getElementById("availFeedback"),
+    whatsappLinkEl: document.getElementById("availWhatsappLink"),
+    submitBtnEl: document.getElementById("availSubmitBtn"),
+    label: "New Availability & Unbeatable Deal Request",
+  });
 });
