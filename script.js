@@ -167,9 +167,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const closeEnquiryBtns = document.querySelectorAll("[data-close-enquiry]");
   const enquiryForm = document.getElementById("enquiryForm");
   const enquiryFeedback = document.getElementById("enquiryFeedback");
-  const enquiryActions = document.getElementById("enquiryActions");
   const enquiryWhatsappLink = document.getElementById("enquiryWhatsappLink");
-  const enquiryEmailLink = document.getElementById("enquiryEmailLink");
   const enquirySubmitBtn = document.getElementById("enquirySubmitBtn");
   const bookingDestination = document.getElementById("bookingDestination");
   const bookingCheckin = document.getElementById("bookingCheckin");
@@ -199,7 +197,7 @@ document.addEventListener("DOMContentLoaded", () => {
       enquiryFeedback.setAttribute("hidden", "");
       enquiryFeedback.classList.remove("form-feedback--error");
     }
-    if (enquiryActions) enquiryActions.setAttribute("hidden", "");
+    if (enquiryWhatsappLink) enquiryWhatsappLink.setAttribute("hidden", "");
     enquiryModal.removeAttribute("hidden");
     document.body.style.overflow = "hidden";
   };
@@ -300,35 +298,12 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
 
-      // 3. Static host fallback (GitHub Pages): try FormSubmit email relay + generate local Ref ID
+      // 3. Static host (GitHub Pages): generate Ref ID for WhatsApp handoff
       if (!submittedOk) {
         const now = new Date();
         const mmdd = `${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
         const rand = Math.random().toString(36).slice(2, 7).toUpperCase();
         savedRef = `BY-${mmdd}-${rand}`;
-
-        try {
-          const formSubmitRes = await fetch("https://formsubmit.co/ajax/contact@bookyatra.in", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Accept: "application/json",
-            },
-            body: JSON.stringify({
-              _subject: `New Book Yatra Booking (${savedRef}) - ${destination}`,
-              ref: savedRef,
-              ...payload,
-            }),
-          });
-          if (formSubmitRes.ok) {
-            const fsData = await formSubmitRes.json();
-            if (fsData && (fsData.success === "true" || fsData.success === true)) {
-              deliveryChannel = "email";
-            }
-          }
-        } catch (_) {
-          // Continue with WhatsApp / Email fallback
-        }
         submittedOk = true;
       }
 
@@ -354,21 +329,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (enquiryWhatsappLink) {
         enquiryWhatsappLink.href = `https://wa.me/918263968261?text=${encodeURIComponent(summaryLines)}`;
+        enquiryWhatsappLink.removeAttribute("hidden");
       }
-      if (enquiryEmailLink) {
-        const mailSubject = `Booking Request ${savedRef ? `(${savedRef}) ` : ""}- ${destination}`;
-        enquiryEmailLink.href = `mailto:contact@bookyatra.in?subject=${encodeURIComponent(mailSubject)}&body=${encodeURIComponent(summaryLines)}`;
-      }
-      if (enquiryActions) enquiryActions.removeAttribute("hidden");
 
       enquiryFeedback.classList.remove("form-feedback--error");
-      if (deliveryChannel === "local") {
-        enquiryFeedback.textContent = `Booking saved (Ref: ${savedRef})! Our desk has been notified and will reach out on ${phone}. You can also tap below to send on WhatsApp.`;
-      } else if (deliveryChannel === "netlify" || deliveryChannel === "email") {
-        enquiryFeedback.textContent = `Booking sent${savedRef ? ` (Ref: ${savedRef})` : ""}! Our desk will contact you on ${phone} shortly. You can also message us directly on WhatsApp below.`;
-      } else {
-        enquiryFeedback.textContent = `Booking ready (Ref: ${savedRef})! Tap "Send This Booking on WhatsApp" or "Send via Email App" below to deliver your request instantly.`;
-      }
+      enquiryFeedback.textContent =
+        deliveryChannel === "local"
+          ? `Booking saved (Ref: ${savedRef})! Tap "Send This Booking on WhatsApp" below to share it directly on WhatsApp.`
+          : `Booking ready (Ref: ${savedRef || "BOOKYATRA"})! Tap "Send This Booking on WhatsApp" below to send your booking details.`;
       enquiryFeedback.removeAttribute("hidden");
       enquiryFeedback.scrollIntoView({ behavior: "smooth", block: "nearest" });
       if (submittedOk) {
