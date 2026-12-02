@@ -359,6 +359,26 @@ textarea {
   background: #1fb858;
 }
 
+.btn--secondary {
+  background: var(--surface-ivory);
+  color: var(--navy-900);
+  border-color: var(--border-subtle);
+}
+
+.btn--secondary:hover {
+  background: var(--teal-50);
+  border-color: var(--teal-600);
+}
+
+.feedback-actions {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.feedback-actions[hidden] {
+  display: none;
+}
+
 /* Mobile Toggle & Drawer */
 .mobile-toggle {
   display: none;

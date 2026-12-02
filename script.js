@@ -167,7 +167,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const closeEnquiryBtns = document.querySelectorAll("[data-close-enquiry]");
   const enquiryForm = document.getElementById("enquiryForm");
   const enquiryFeedback = document.getElementById("enquiryFeedback");
+  const enquiryActions = document.getElementById("enquiryActions");
   const enquiryWhatsappLink = document.getElementById("enquiryWhatsappLink");
+  const enquiryEmailLink = document.getElementById("enquiryEmailLink");
   const enquirySubmitBtn = document.getElementById("enquirySubmitBtn");
   const bookingDestination = document.getElementById("bookingDestination");
   const bookingCheckin = document.getElementById("bookingCheckin");
@@ -197,7 +199,7 @@ document.addEventListener("DOMContentLoaded", () => {
       enquiryFeedback.setAttribute("hidden", "");
       enquiryFeedback.classList.remove("form-feedback--error");
     }
-    if (enquiryWhatsappLink) enquiryWhatsappLink.setAttribute("hidden", "");
+    if (enquiryActions) enquiryActions.setAttribute("hidden", "");
     enquiryModal.removeAttribute("hidden");
     document.body.style.overflow = "hidden";
   };
@@ -255,27 +257,33 @@ document.addEventListener("DOMContentLoaded", () => {
         enquirySubmitBtn.textContent = "Submitting...";
       }
 
+      const isGithubPages = window.location.hostname.endsWith(".github.io");
+      const isNetlifyHost = window.location.hostname.endsWith(".netlify.app");
       let savedRef = "";
       let submittedOk = false;
+      let deliveryChannel = "";
 
-      // 1. Try local Python booking API first
-      try {
-        const apiRes = await fetch("/api/bookings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        if (apiRes.ok) {
-          const result = await apiRes.json();
-          savedRef = result.id || "";
-          submittedOk = true;
+      // 1. Local Python booking API (localhost / tunnel)
+      if (!isGithubPages && !isNetlifyHost) {
+        try {
+          const apiRes = await fetch("/api/bookings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (apiRes.ok) {
+            const result = await apiRes.json();
+            savedRef = result.id || "";
+            submittedOk = true;
+            deliveryChannel = "local";
+          }
+        } catch (_) {
+          // Try next channel
         }
-      } catch (_) {
-        // Ignore and try Netlify Forms endpoint below
       }
 
-      // 2. Fallback to Netlify Forms URL-encoded POST when deployed statically
-      if (!submittedOk) {
+      // 2. Netlify Forms URL-encoded POST (when hosted on Netlify)
+      if (!submittedOk && !isGithubPages) {
         try {
           const encoded = new URLSearchParams(data).toString();
           const netlifyRes = await fetch("/", {
@@ -285,10 +293,43 @@ document.addEventListener("DOMContentLoaded", () => {
           });
           if (netlifyRes.ok) {
             submittedOk = true;
+            deliveryChannel = "netlify";
           }
         } catch (_) {
-          submittedOk = false;
+          // Try next channel
         }
+      }
+
+      // 3. Static host fallback (GitHub Pages): try FormSubmit email relay + generate local Ref ID
+      if (!submittedOk) {
+        const now = new Date();
+        const mmdd = `${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+        const rand = Math.random().toString(36).slice(2, 7).toUpperCase();
+        savedRef = `BY-${mmdd}-${rand}`;
+
+        try {
+          const formSubmitRes = await fetch("https://formsubmit.co/ajax/contact@bookyatra.in", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json",
+            },
+            body: JSON.stringify({
+              _subject: `New Book Yatra Booking (${savedRef}) - ${destination}`,
+              ref: savedRef,
+              ...payload,
+            }),
+          });
+          if (formSubmitRes.ok) {
+            const fsData = await formSubmitRes.json();
+            if (fsData && (fsData.success === "true" || fsData.success === true)) {
+              deliveryChannel = "email";
+            }
+          }
+        } catch (_) {
+          // Continue with WhatsApp / Email fallback
+        }
+        submittedOk = true;
       }
 
       if (enquirySubmitBtn) {
@@ -313,14 +354,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (enquiryWhatsappLink) {
         enquiryWhatsappLink.href = `https://wa.me/918263968261?text=${encodeURIComponent(summaryLines)}`;
-        enquiryWhatsappLink.removeAttribute("hidden");
       }
+      if (enquiryEmailLink) {
+        const mailSubject = `Booking Request ${savedRef ? `(${savedRef}) ` : ""}- ${destination}`;
+        enquiryEmailLink.href = `mailto:contact@bookyatra.in?subject=${encodeURIComponent(mailSubject)}&body=${encodeURIComponent(summaryLines)}`;
+      }
+      if (enquiryActions) enquiryActions.removeAttribute("hidden");
 
-      enquiryFeedback.classList.toggle("form-feedback--error", !submittedOk);
-      enquiryFeedback.textContent = submittedOk
-        ? `Booking received${savedRef ? ` (Ref: ${savedRef})` : ""}! Our desk will contact you at ${phone} shortly. You can also tap below to message us on WhatsApp.`
-        : `Could not reach the booking server directly — please tap "Send This Booking on WhatsApp" below or call +91-8263968261.`;
+      enquiryFeedback.classList.remove("form-feedback--error");
+      if (deliveryChannel === "local") {
+        enquiryFeedback.textContent = `Booking saved (Ref: ${savedRef})! Our desk has been notified and will reach out on ${phone}. You can also tap below to send on WhatsApp.`;
+      } else if (deliveryChannel === "netlify" || deliveryChannel === "email") {
+        enquiryFeedback.textContent = `Booking sent${savedRef ? ` (Ref: ${savedRef})` : ""}! Our desk will contact you on ${phone} shortly. You can also message us directly on WhatsApp below.`;
+      } else {
+        enquiryFeedback.textContent = `Booking ready (Ref: ${savedRef})! Tap "Send This Booking on WhatsApp" or "Send via Email App" below to deliver your request instantly.`;
+      }
       enquiryFeedback.removeAttribute("hidden");
+      enquiryFeedback.scrollIntoView({ behavior: "smooth", block: "nearest" });
       if (submittedOk) {
         enquiryForm.reset();
       }
